@@ -107,3 +107,17 @@ def test_ingest_has_no_admin_websockets(ingest_client, path):
     with pytest.raises(Exception):
         with ingest_client.websocket_connect(path):
             pass
+
+
+@pytest.mark.parametrize("surface", ["ingest", "full"])
+def test_collection_responses_carry_cors_headers(surface):
+    """Browsers drop cross-origin responses without Access-Control-Allow-Origin.
+
+    The ingest app has no Starlette CORSMiddleware, so PublicCORSMiddleware must
+    set the header on real responses (errors included), not just on preflight.
+    """
+    client = TestClient(create_app(surface))
+    # No Origin and no API key: rejected with 401 before any DB query.
+    response = client.post("/api/v1/recorder/sessions", json={})
+    assert response.status_code == 401
+    assert response.headers.get("access-control-allow-origin") == "*"
