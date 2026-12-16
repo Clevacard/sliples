@@ -52,6 +52,13 @@ class Settings(BaseSettings):
     # Retention
     retention_days: int = 365
 
+    # Which API this process serves (env API_SURFACE):
+    #   "full"   - everything: admin UI API, session listing/contents, streaming,
+    #              plus event collection. Exposed only on the VPN-only route.
+    #   "ingest" - event collection only (recorder snippet + start/events/stop).
+    #              The only API exposed on the public route.
+    api_surface: str = "full"
+
     # AI Diagnosis (imperson service)
     ai_diagnosis_url: str = "https://imperson.agantis.in/api/diagnose"
 

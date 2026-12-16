@@ -1,0 +1,28 @@
+# The only public route. It forwards /api/v1/recorder on the public host to the
+# ingest deployment, which serves the recorder snippet and event collection and
+# nothing else: GET /api/v1/recorder/sessions on this host returns 405.
+# Every other path on sliples.agantis.in has no route.
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: sliples-ingest
+  namespace: sliples
+  labels:
+    app.kubernetes.io/name: sliples
+    app.kubernetes.io/component: backend-ingest
+    router: agantis-in
+  annotations:
+    haproxy.router.openshift.io/timeout: 120s
+spec:
+  host: sliples.agantis.in
+  path: /api/v1/recorder
+  to:
+    kind: Service
+    name: backend-ingest
+    weight: 100
+  port:
+    targetPort: http
+  tls:
+    termination: edge
+    insecureEdgeTerminationPolicy: Redirect
+  wildcardPolicy: None

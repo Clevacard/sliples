@@ -42,13 +42,16 @@ resources:
   # Backend
   - backend/deployment.yaml
   - backend/service.yaml
-  - backend/route.yaml
+  - backend/route.yaml            # admin API, VPN only
+  - backend/ingest-deployment.yaml # public event collection (API_SURFACE=ingest)
+  - backend/ingest-service.yaml
+  - backend/ingest-route.yaml     # the only public route
 
   # Frontend
   - frontend/configmap-nginx.yaml
   - frontend/deployment.yaml
   - frontend/service.yaml
-  - frontend/route.yaml
+  - frontend/route.yaml           # admin UI, VPN only
 
   # Worker
   - worker/deployment.yaml

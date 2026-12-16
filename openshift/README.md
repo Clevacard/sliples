@@ -25,6 +25,23 @@ openshift/
 `postgresql-deployment.yaml` and `redis-deployment.yaml` in this directory are not part of the
 kustomization, which uses `postgres/` and `redis/`.
 
+## Public vs VPN-only exposure
+
+| Host | Router shard | Serves |
+|------|--------------|--------|
+| `sliples.agantis.in` (public) | `agantis-in` | **Only** `/api/v1/recorder/*` via route `sliples-ingest` to deployment `sliples-backend-ingest` |
+| `sliples.agantis.team` (VPN only) | `agantis-team-internal` | Admin UI (`sliples-frontend`) and full API (`sliples-api` to `sliples-backend`) |
+
+`sliples-backend-ingest` runs the backend image with `API_SURFACE=ingest`, which mounts only the
+recorder snippet and the start/events/stop collection endpoints (`backend/app/main.py:create_app`).
+Session listing and contents, streaming, auth, docs and every other admin endpoint exist only in the
+full app, so they return 404/405 even though the public route forwards all of `/api/v1/recorder`.
+`backend/tests/test_api_surface.py` fails if anything else is added to the ingest surface.
+
+Customer sites keep embedding `https://sliples.agantis.in/api/v1/recorder/snippet.js?...`. The UI
+builds that snippet from `VITE_PUBLIC_INGEST_URL` (frontend build arg, default
+`https://sliples.agantis.in`), not from the VPN host it is served on.
+
 ## Manual deploy
 
 ```bash
