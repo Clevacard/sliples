@@ -13,17 +13,24 @@ from app.main import create_app
 
 # Everything the public ingest app may serve. Health is included for pod
 # probes; the public route only forwards /api/v1/recorder, so it stays internal.
+# This set is asserted against the OpenAPI schema, which only ever describes
+# routes; OPTIONS preflights for these paths are answered by
+# PublicCORSMiddleware before routing, so they are asserted by request below.
 INGEST_ALLOWED = {
     ("GET", "/api/v1/health"),
     ("GET", "/api/v1/recorder/snippet.js"),
     ("POST", "/api/v1/recorder/sessions"),
     ("POST", "/api/v1/recorder/sessions/{session_id}/events"),
     ("POST", "/api/v1/recorder/sessions/{session_id}/stop"),
-    ("OPTIONS", "/api/v1/recorder/snippet.js"),
-    ("OPTIONS", "/api/v1/recorder/sessions"),
-    ("OPTIONS", "/api/v1/recorder/sessions/{session_id}/events"),
-    ("OPTIONS", "/api/v1/recorder/sessions/{session_id}/stop"),
 }
+
+# Paths the middleware must answer CORS preflight for, without auth.
+INGEST_PREFLIGHT_PATHS = [
+    "/api/v1/recorder/snippet.js",
+    "/api/v1/recorder/sessions",
+    f"/api/v1/recorder/sessions/{SESSION_ID}/events",
+    f"/api/v1/recorder/sessions/{SESSION_ID}/stop",
+]
 
 SESSION_ID = "00000000-0000-0000-0000-000000000000"
 
@@ -89,6 +96,14 @@ def test_ingest_rejects_session_reads_and_edits(ingest_client, method, path):
 )
 def test_ingest_has_no_admin_or_docs_routes(ingest_client, method, path):
     assert ingest_client.request(method, path).status_code in (404, 405)
+
+
+@pytest.mark.parametrize("path", INGEST_PREFLIGHT_PATHS)
+def test_ingest_answers_cors_preflight_without_auth(ingest_client, path):
+    response = ingest_client.options(path)
+    assert response.status_code == 200
+    assert response.headers["access-control-allow-origin"] == "*"
+    assert "X-API-Key" in response.headers["access-control-allow-headers"]
 
 
 def test_unknown_surface_is_rejected():
