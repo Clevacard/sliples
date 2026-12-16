@@ -1,7 +1,7 @@
 ---
 name: sliples-recorder
 description: >
-  Authenticate with Sliples (https://sliples.agantis.in) via browser-based
+  Authenticate with Sliples (https://sliples.agantis.team) via browser-based
   Google OAuth and analyse front-end recording sessions. No API keys needed —
   auth is handled via a short-lived device-flow token. Trigger: "analyse
   sliples", "list sliples sessions", "sliples recording", "/sliples".
@@ -16,9 +16,12 @@ the event stream.
 ## Constants
 
 ```bash
-SLIPLES_API="https://sliples.agantis.in/api/v1"
+SLIPLES_API="https://sliples.agantis.team/api/v1"
 SLIPLES_TOKEN_FILE="$HOME/.claude/sliples-token.json"
 ```
+
+The Sliples API and UI are reachable only over the Agantis VPN. If requests to
+`$SLIPLES_API` time out or fail to resolve, ask the user to connect to the VPN.
 
 ## Step 0 — Token Check
 

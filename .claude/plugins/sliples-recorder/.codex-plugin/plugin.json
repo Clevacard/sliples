@@ -6,7 +6,7 @@
     "name": "Agantis",
     "url": "https://agantis.team"
   },
-  "homepage": "https://sliples.agantis.in",
+  "homepage": "https://sliples.agantis.team",
   "repository": "https://github.com/Clevacard/sliples",
   "license": "MIT",
   "keywords": ["recorder", "testing", "ux", "analytics"],
@@ -18,9 +18,9 @@
     "developerName": "Agantis",
     "category": "Testing",
     "capabilities": ["Read"],
-    "websiteURL": "https://sliples.agantis.in",
-    "privacyPolicyURL": "https://sliples.agantis.in",
-    "termsOfServiceURL": "https://sliples.agantis.in",
+    "websiteURL": "https://sliples.agantis.team",
+    "privacyPolicyURL": "https://sliples.agantis.team",
+    "termsOfServiceURL": "https://sliples.agantis.team",
     "brandColor": "#6366f1"
   }
 }
