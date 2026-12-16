@@ -7,7 +7,6 @@ admin route leaks onto the ingest surface.
 """
 
 import pytest
-from fastapi.routing import APIRoute, APIWebSocketRoute
 from fastapi.testclient import TestClient
 
 from app.main import create_app
@@ -30,15 +29,18 @@ SESSION_ID = "00000000-0000-0000-0000-000000000000"
 
 
 def _routes(app):
-    out = set()
-    for route in app.routes:
-        if isinstance(route, APIRoute):
-            out |= {(method, route.path) for method in route.methods}
-        elif isinstance(route, APIWebSocketRoute):
-            out.add(("WS", route.path))
-        else:
-            out.add(("OTHER", getattr(route, "path", repr(route))))
-    return out
+    """(METHOD, path) for every HTTP endpoint, from the generated OpenAPI schema.
+
+    The schema is built from all mounted routers whatever FastAPI's internal
+    route representation (newer releases keep included routers lazily in
+    app.routes), and it is generated even when openapi_url is disabled. Routes
+    hidden from the schema (docs, websockets) are covered by the request tests.
+    """
+    return {
+        (method.upper(), path)
+        for path, operations in app.openapi()["paths"].items()
+        for method in operations
+    }
 
 
 @pytest.fixture(scope="module")
@@ -92,3 +94,16 @@ def test_ingest_has_no_admin_or_docs_routes(ingest_client, method, path):
 def test_unknown_surface_is_rejected():
     with pytest.raises(ValueError):
         create_app("public")
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        f"/api/v1/stream/sessions/{SESSION_ID}/ws",
+        f"/api/v1/ws/playback/{SESSION_ID}",
+    ],
+)
+def test_ingest_has_no_admin_websockets(ingest_client, path):
+    with pytest.raises(Exception):
+        with ingest_client.websocket_connect(path):
+            pass
