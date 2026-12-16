@@ -24,6 +24,8 @@ INGEST_ALLOWED = {
     ("POST", "/api/v1/recorder/sessions/{session_id}/stop"),
 }
 
+SESSION_ID = "00000000-0000-0000-0000-000000000000"
+
 # Paths the middleware must answer CORS preflight for, without auth.
 INGEST_PREFLIGHT_PATHS = [
     "/api/v1/recorder/snippet.js",
@@ -31,8 +33,6 @@ INGEST_PREFLIGHT_PATHS = [
     f"/api/v1/recorder/sessions/{SESSION_ID}/events",
     f"/api/v1/recorder/sessions/{SESSION_ID}/stop",
 ]
-
-SESSION_ID = "00000000-0000-0000-0000-000000000000"
 
 
 def _routes(app):
