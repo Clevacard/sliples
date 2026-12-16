@@ -1,3 +1,6 @@
+# Admin API (session listing and contents, streaming, everything else).
+# VPN only: admitted by the agantis-team-internal router shard, like
+# admin.agantis.team. Public event collection lives on ingest-route.yaml.
 apiVersion: route.openshift.io/v1
 kind: Route
 metadata:
@@ -6,10 +9,11 @@ metadata:
   labels:
     app.kubernetes.io/name: sliples
     app.kubernetes.io/component: backend
+    router: agantis-team-internal
   annotations:
     haproxy.router.openshift.io/timeout: 120s
 spec:
-  host: sliples.agantis.in
+  host: sliples.agantis.team
   path: /api
   to:
     kind: Service

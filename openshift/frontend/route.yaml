@@ -1,3 +1,4 @@
+# Admin UI. VPN only: admitted by the agantis-team-internal router shard.
 apiVersion: route.openshift.io/v1
 kind: Route
 metadata:
@@ -6,8 +7,9 @@ metadata:
   labels:
     app.kubernetes.io/name: sliples
     app.kubernetes.io/component: frontend
+    router: agantis-team-internal
 spec:
-  host: sliples.agantis.in
+  host: sliples.agantis.team
   to:
     kind: Service
     name: frontend

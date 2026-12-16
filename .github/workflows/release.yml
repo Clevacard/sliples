@@ -112,10 +112,10 @@ jobs:
         run: |
           set -euo pipefail
           # Deployments reference :latest with imagePullPolicy Always.
-          for d in sliples-backend sliples-worker sliples-beat sliples-frontend; do
+          for d in sliples-backend sliples-backend-ingest sliples-worker sliples-beat sliples-frontend; do
             oc rollout restart "deployment/$d" -n "$NAMESPACE"
           done
-          for d in sliples-backend sliples-worker sliples-beat sliples-frontend; do
+          for d in sliples-backend sliples-backend-ingest sliples-worker sliples-beat sliples-frontend; do
             oc rollout status "deployment/$d" -n "$NAMESPACE" --timeout=10m
           done
       - name: Notify result

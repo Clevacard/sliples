@@ -25,6 +25,9 @@ COPY package.json package-lock.json ./
 RUN npm ci --legacy-peer-deps
 
 COPY . .
+# Public host for the recorder snippet; the UI itself is served on the VPN-only host.
+ARG VITE_PUBLIC_INGEST_URL=https://sliples.agantis.in
+ENV VITE_PUBLIC_INGEST_URL=$VITE_PUBLIC_INGEST_URL
 RUN npm run build
 
 # Production stage

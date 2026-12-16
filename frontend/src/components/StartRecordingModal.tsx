@@ -110,8 +110,12 @@ export default function StartRecordingModal({
       setStartedRecording(recording)
 
       // Generate snippet code
-      const endpoint = window.location.origin
-      const snippetUrl = `/api/v1/recorder/snippet.js?api_key=${generatedKey.key}&endpoint=${encodeURIComponent(endpoint)}&project_id=${currentProject?.id || ''}`
+      // The snippet runs on customer pages, so it must use the public ingest host,
+      // not the VPN-only host this UI is served from.
+      const publicBase = (import.meta.env.VITE_PUBLIC_INGEST_URL || window.location.origin).replace(/\/$/, '')
+      // The snippet appends /recorder/... to this, so it must include /api/v1.
+      const endpoint = `${publicBase}/api/v1`
+      const snippetUrl = `${publicBase}/api/v1/recorder/snippet.js?api_key=${generatedKey.key}&endpoint=${encodeURIComponent(endpoint)}&project_id=${currentProject?.id || ''}`
       setSnippetCode(`<!-- Sliples Recorder Snippet -->
 <script src="${snippetUrl}"></script>
 <script>

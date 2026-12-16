@@ -22,7 +22,13 @@ from app.api.deps import get_api_key, verify_project_access, get_validated_api_k
 from app.services.stream_manager import StreamEventBroadcaster, format_event_for_mcp, get_redis_for_streaming
 
 
+# Admin API: listing, reading, editing, exporting and replaying sessions.
+# Served only by the full ("admin") app, which is reachable over the VPN.
 router = APIRouter()
+
+# Event collection: the only endpoints the embedded recorder snippet calls.
+# This is the whole surface of the public ingest app (see app.main).
+public_router = APIRouter()
 
 
 # =============================================================================
@@ -353,7 +359,7 @@ class CommentAuthPollResponse(BaseModel):
 # =============================================================================
 
 
-@router.post("/recorder/sessions", response_model=RecordingStartResponse, status_code=status.HTTP_201_CREATED)
+@public_router.post("/recorder/sessions", response_model=RecordingStartResponse, status_code=status.HTTP_201_CREATED)
 async def start_recording(
     request: RecordingStartRequest,
     raw_request: Request = None,
@@ -414,7 +420,7 @@ async def start_recording(
     )
 
 
-@router.post("/recorder/sessions/{session_id}/events", status_code=status.HTTP_201_CREATED)
+@public_router.post("/recorder/sessions/{session_id}/events", status_code=status.HTTP_201_CREATED)
 async def record_events(
     session_id: UUID,
     request: EventsBatchRequest,
@@ -471,7 +477,7 @@ async def record_events(
     return {"recorded": len(request.events)}
 
 
-@router.post("/recorder/sessions/{session_id}/stop", response_model=RecordingSessionResponse)
+@public_router.post("/recorder/sessions/{session_id}/stop", response_model=RecordingSessionResponse)
 async def stop_recording(
     session_id: UUID,
     db: Session = Depends(get_db),
@@ -1632,7 +1638,7 @@ async def websocket_playback_updates(
         keepalive_task.cancel()
 
 
-@router.get("/recorder/snippet.js", response_class=PlainTextResponse)
+@public_router.get("/recorder/snippet.js", response_class=PlainTextResponse)
 async def get_recorder_snippet(
     api_key: Optional[str] = None,
     endpoint: Optional[str] = None,
@@ -2561,12 +2567,12 @@ async def get_step_diagnostics(
     return diagnostics
 
 
-@router.options("/recorder/sessions")
+@public_router.options("/recorder/sessions")
+@public_router.options("/recorder/sessions/{session_id}/events")
+@public_router.options("/recorder/sessions/{session_id}/stop")
+@public_router.options("/recorder/snippet.js")
 @router.options("/recorder/sessions/{session_id}")
-@router.options("/recorder/sessions/{session_id}/events")
 @router.options("/recorder/sessions/{session_id}/events/{event_id}")
-@router.options("/recorder/sessions/{session_id}/stop")
-@router.options("/recorder/snippet.js")
 async def options_recorder_endpoints(response: Response = None):
     """
     Handle CORS preflight requests for all recorder endpoints.

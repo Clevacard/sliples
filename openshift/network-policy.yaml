@@ -58,6 +58,29 @@ spec:
         - protocol: TCP
           port: 8000
 ---
+# Allow traffic from OpenShift router to the public ingest backend
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-router-to-backend-ingest
+  namespace: sliples
+  labels:
+    app.kubernetes.io/name: sliples
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/component: backend-ingest
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              network.openshift.io/policy-group: ingress
+      ports:
+        - protocol: TCP
+          port: 8000
+---
 # Allow frontend to access backend
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -102,6 +125,9 @@ spec:
               app.kubernetes.io/component: backend
         - podSelector:
             matchLabels:
+              app.kubernetes.io/component: backend-ingest
+        - podSelector:
+            matchLabels:
               app.kubernetes.io/component: worker
         - podSelector:
             matchLabels:
@@ -129,6 +155,9 @@ spec:
         - podSelector:
             matchLabels:
               app.kubernetes.io/component: backend
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/component: backend-ingest
         - podSelector:
             matchLabels:
               app.kubernetes.io/component: worker

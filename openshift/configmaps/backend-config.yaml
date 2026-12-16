@@ -16,12 +16,12 @@ data:
   JWT_ALGORITHM: "HS256"
   JWT_EXPIRY_HOURS: "24"
   # CORS
-  ALLOWED_ORIGINS: "https://sliples.agantis.in"
+  ALLOWED_ORIGINS: "https://sliples.agantis.team"
   # Frontend URL for redirects
-  FRONTEND_URL: "https://sliples.agantis.in"
+  FRONTEND_URL: "https://sliples.agantis.team"
   # Google Workspace (optional)
   ALLOWED_WORKSPACE_DOMAINS: "agantis.in"
-  GOOGLE_REDIRECT_URI: "https://sliples.agantis.in/api/v1/auth/google/callback"
+  GOOGLE_REDIRECT_URI: "https://sliples.agantis.team/api/v1/auth/google/callback"
   # Browser containers (internal service URLs)
   BROWSER_CHROME_URL: "ws://browser-chrome:3000"
   BROWSER_FIREFOX_URL: "ws://browser-firefox:3000"
