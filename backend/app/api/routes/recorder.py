@@ -19,6 +19,7 @@ from app.core.security import get_current_active_user
 from app.database import get_db
 from app.models import RecordingSession, RecordedEvent, RecordingStatus, Project, ApiKey, PlaybackRun, PlaybackStepResult, PlaybackStatus, PlaybackStepStatus, Environment, BrowserConfig, AllowedDomain, RecordingComment, RecordingCommentEdit, CommentType, User, UserRole
 from app.api.deps import get_api_key, verify_project_access, get_validated_api_key, get_api_key_or_user, get_domain_or_api_key_auth, verify_comment_token
+from app.services.system_settings import ui_logs_accepted
 from app.services.stream_manager import StreamEventBroadcaster, format_event_for_mcp, get_redis_for_streaming
 
 
@@ -424,6 +425,7 @@ async def start_recording(
 async def record_events(
     session_id: UUID,
     request: EventsBatchRequest,
+    response: Response,
     db: Session = Depends(get_db),
     auth_info: tuple = Depends(get_domain_or_api_key_auth),
 ):
@@ -432,7 +434,22 @@ async def record_events(
 
     Events are batched by the recorder snippet and sent periodically.
     Also broadcasts events to any connected stream clients in real-time.
+
+    When an admin has closed ingestion (Settings > System > UI log ingestion)
+    the batch is discarded without being stored and the call answers 200
+    (not 201: nothing was created) with accepted=false. It is deliberately not an error: the
+    snippet re-queues failed batches, so an error would make browsers retry
+    and grow their queue for as long as ingestion stays closed.
     """
+    if not ui_logs_accepted(db):
+        response.status_code = status.HTTP_200_OK
+        return {
+            "recorded": 0,
+            "accepted": False,
+            "discarded": len(request.events),
+            "message": "UI log ingestion is currently disabled; events were discarded.",
+        }
+
     session = db.query(RecordingSession).filter(RecordingSession.id == session_id).first()
     if not session:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Recording session not found")
@@ -474,7 +491,7 @@ async def record_events(
     # Broadcast events to stream clients (fire and forget)
     asyncio.create_task(_broadcast_events_to_stream(session_id, recorded_events))
 
-    return {"recorded": len(request.events)}
+    return {"recorded": len(request.events), "accepted": True}
 
 
 @public_router.post("/recorder/sessions/{session_id}/stop", response_model=RecordingSessionResponse)

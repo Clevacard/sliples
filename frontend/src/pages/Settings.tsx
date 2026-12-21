@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { useAuthStore } from '../store/auth'
 import { useSettingsStore } from '../store/settings'
 import ApiKeyManager from '../components/ApiKeyManager'
+import UILogIngestionCard from '../components/UILogIngestionCard'
 
 type TabId = 'profile' | 'apikeys' | 'system' | 'preferences'
 
@@ -218,6 +219,8 @@ function SystemTab() {
 
   return (
     <div className="space-y-6">
+      <UILogIngestionCard />
+
       {/* Email Configuration */}
       <div className="card">
         <div className="flex items-center gap-3 mb-6">
