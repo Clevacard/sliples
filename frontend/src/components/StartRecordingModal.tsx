@@ -18,9 +18,11 @@ interface ApiKeyResponse {
 }
 
 interface RecordingStarted {
-  session_id: string
+  session_id: string | null  // null when UI log ingestion is closed
   name: string
   status: string
+  accepted?: boolean
+  message?: string
 }
 
 export default function StartRecordingModal({
@@ -107,6 +109,10 @@ export default function StartRecordingModal({
       }
 
       const recording: RecordingStarted = await response.json()
+      if (!recording.session_id) {
+        // UI log ingestion is closed (Settings > System): no session was created.
+        throw new Error(recording.message || 'UI log ingestion is disabled; no recording session was created.')
+      }
       setStartedRecording(recording)
 
       // Generate snippet code

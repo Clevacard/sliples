@@ -114,10 +114,16 @@ class RecordingStartRequest(BaseModel):
 
 
 class RecordingStartResponse(BaseModel):
-    """Response after starting a recording session."""
-    session_id: UUID
+    """Response after starting a recording session.
+
+    session_id is null (and accepted false) when UI log ingestion is closed:
+    no session was created and the recorder must not record.
+    """
+    session_id: Optional[UUID]
     name: str
     status: str
+    accepted: bool = True
+    message: Optional[str] = None
 
     class Config:
         from_attributes = True
@@ -363,6 +369,7 @@ class CommentAuthPollResponse(BaseModel):
 @public_router.post("/recorder/sessions", response_model=RecordingStartResponse, status_code=status.HTTP_201_CREATED)
 async def start_recording(
     request: RecordingStartRequest,
+    response: Response,
     raw_request: Request = None,
     db: Session = Depends(get_db),
     auth_info: tuple = Depends(get_domain_or_api_key_auth),
@@ -372,7 +379,22 @@ async def start_recording(
 
     Accepts both API key and domain-based auth (Origin header).
     Returns a session_id that should be used for all subsequent event submissions.
+
+    When UI log ingestion is closed no session is created (it would stay
+    empty): the call answers 200 with session_id=null, accepted=false and a
+    message, and the recorder snippet does not start recording. Not an error,
+    so customer pages log no failures while ingestion is closed.
     """
+    if not ui_logs_accepted(db):
+        response.status_code = status.HTTP_200_OK
+        return RecordingStartResponse(
+            session_id=None,
+            name=request.name,
+            status="ingestion_closed",
+            accepted=False,
+            message="UI log ingestion is currently disabled; no recording session was created.",
+        )
+
     project_id, auth_method = auth_info
 
     if not project_id:
@@ -2149,6 +2171,12 @@ async def get_recorder_snippet(
         }});
         if (!resp.ok) throw new Error('Failed to start session: ' + resp.status);
         const data = await resp.json();
+        if (!data.session_id) {{
+          // Ingestion closed on the server: no session, so do not record.
+          this._starting = false;
+          console.info('[Sliples] ' + (data.message || 'Recording not started.'));
+          return;
+        }}
         this.sessionId = data.session_id;
         try {{ localStorage.setItem('_sliples_session_id', this.sessionId); }} catch(e) {{}}
         try {{ localStorage.setItem('_sliples_session_name', sessionName); }} catch(e) {{}}
@@ -2328,7 +2356,9 @@ async def get_recorder_snippet(
       const storedId = localStorage.getItem('_sliples_session_id');
       const storedName = localStorage.getItem('_sliples_session_name');
       const lastEvent = parseInt(localStorage.getItem('_sliples_last_event') || '0', 10);
-      if (storedId && storedName && lastEvent) {{
+      // "null"/"undefined": stored by older snippets from a refused start.
+      const validId = storedId && storedId !== 'null' && storedId !== 'undefined';
+      if (validId && storedName && lastEvent) {{
         const gap = Date.now() - lastEvent;
         if (gap < STALE_MS) {{
           SliplesRecorder.resume(storedId, storedName);

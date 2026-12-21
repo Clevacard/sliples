@@ -227,6 +227,11 @@
         if (!resp.ok) throw new Error('Failed to start session: ' + resp.status);
 
         const data = await resp.json();
+        if (!data.session_id) {
+          // Ingestion closed on the server: no session, so do not record.
+          console.info('[Sliples] ' + (data.message || 'Recording not started.'));
+          return;
+        }
         this.sessionId = data.session_id;
         this.isRecording = true;
         this.sequence = 0;

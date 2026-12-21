@@ -80,6 +80,28 @@ def test_closed_ingestion_discards_events_without_error(surface, monkeypatch):
     assert response.headers.get("access-control-allow-origin") == "*"
 
 
+
+@pytest.mark.parametrize("surface", ["ingest", "full"])
+def test_closed_ingestion_creates_no_session(surface, monkeypatch):
+    """Closed: start answers 200 with session_id=null, so no empty sessions."""
+    monkeypatch.setattr(recorder, "ui_logs_accepted", lambda db: False)
+    app = create_app(surface)
+    app.dependency_overrides[get_domain_or_api_key_auth] = lambda: (SESSION_ID, "api_key")
+    app.dependency_overrides[get_db] = lambda: _NoDB()
+    client = TestClient(app)
+
+    response = client.post("/api/v1/recorder/sessions", json={"name": "rec", "url": "https://example.com"})
+
+    assert response.status_code == 200
+    assert response.json() == {
+        "session_id": None,
+        "name": "rec",
+        "status": "ingestion_closed",
+        "accepted": False,
+        "message": "UI log ingestion is currently disabled; no recording session was created.",
+    }
+    assert response.headers.get("access-control-allow-origin") == "*"
+
 def test_flag_defaults_on_and_follows_stored_value():
     db = _FakeDB()
     assert system_settings.ui_logs_accepted(db) is True
