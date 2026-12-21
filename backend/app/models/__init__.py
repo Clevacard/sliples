@@ -14,6 +14,7 @@ from app.models.page import Page, PageEnvironmentOverride
 from app.models.recording import RecordingSession, RecordedEvent, RecordingStatus
 from app.models.recording_comment import RecordingComment, RecordingCommentEdit, CommentType
 from app.models.allowed_domain import AllowedDomain
+from app.models.system_setting import SystemSetting
 from app.models.playback import PlaybackRun, PlaybackStepResult, PlaybackStatus, PlaybackStepStatus
 
 __all__ = [
@@ -49,4 +50,5 @@ __all__ = [
     "PlaybackStepResult",
     "PlaybackStatus",
     "PlaybackStepStatus",
+    "SystemSetting",
 ]

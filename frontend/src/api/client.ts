@@ -453,6 +453,23 @@ export async function getSystemConfig(): Promise<SystemConfig> {
   return response.data
 }
 
+// Global UI log ingestion switch (admin can close it; the platform stays up)
+export interface IngestionStatus {
+  accept_ui_logs: boolean
+  updated_at: string | null
+  updated_by: string | null
+}
+
+export async function getIngestionStatus(): Promise<IngestionStatus> {
+  const response = await api.get('/settings/ingestion')
+  return response.data
+}
+
+export async function setAcceptUiLogs(acceptUiLogs: boolean): Promise<IngestionStatus> {
+  const response = await api.put('/settings/ingestion', { accept_ui_logs: acceptUiLogs })
+  return response.data
+}
+
 // Custom Steps
 export interface CustomStep {
   id: string
